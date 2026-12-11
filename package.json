@@ -1,0 +1,16 @@
+{
+  "name": "maia-draughts-sparring-web",
+  "private": true,
+  "description": "MaiaDraughts sparring board that runs in the browser (GitHub Pages)",
+  "scripts": {
+    "build": "node tools/build_site.js",
+    "serve": "node tools/build_site.js --serve",
+    "test": "node tests/check.js"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1"
+  },
+  "devDependencies": {
+    "onnxruntime-node": "1.31.1"
+  }
+}

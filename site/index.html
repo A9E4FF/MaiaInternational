@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MaiaDraughts sparring</title><link rel="icon" href="data:,">
+<style>
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#23271f;--mute:#6f7466;--line:#e2ddd0;--acc:#2f6b4f;--acc2:#e7f0ea;
+  --light:#efe6d2;--dark:#6f8f6a;--wp:#fbf8f0;--bp:#2a2622;--hl:rgba(242,196,64,.55)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:baseline;gap:12px;padding:14px 22px 0}
+header h1{font-size:18px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sub{color:var(--mute);font-size:13px}
+main{display:flex;gap:22px;padding:16px 22px 22px;align-items:flex-start;justify-content:center;flex-wrap:wrap}
+.left{display:flex;flex-direction:column;gap:10px;width:min(94vw,calc(100vh - 150px),680px)}
+.bar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.bar .dot{width:14px;height:14px;border-radius:50%;border:1px solid #0004;flex:none}
+.bar .name{font-weight:600}.bar .meta{color:var(--mute);font-size:12.5px;margin-left:auto}
+.bar.tomove{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+#board{position:relative;width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden;box-shadow:0 2px 0 #0001,0 8px 26px #0002;user-select:none;background:var(--light)}
+.sq{position:absolute;width:10%;height:10%;background:var(--dark)}
+.sq .num{position:absolute;left:4%;top:2%;font-size:clamp(7px,1.3vw,10px);color:#fff9;pointer-events:none}
+body.nonum .sq .num{display:none}
+.sq.last{background:color-mix(in srgb,var(--dark),#f2c440 45%)}
+.sq.dest::after{content:"";position:absolute;inset:36%;border-radius:50%;background:#1d3b2a66}
+.sq.dest.capt::after{inset:8%;background:none;border:4px solid #1d3b2a55}
+.sq.ghost::before{content:"";position:absolute;inset:16%;border-radius:50%;border:2px dashed #fff8}
+.pc{position:absolute;width:10%;height:10%;pointer-events:none;transition:left .16s ease,top .16s ease}
+.pc i{position:absolute;inset:9%;border-radius:50%}
+.pc.w i{background:radial-gradient(circle at 38% 32%,#fff,var(--wp) 45%,#d9d1bf);box-shadow:0 2px 0 #b6ab93,0 3px 5px #0004,inset 0 0 0 3px #0000,inset 0 0 0 4px #c9bfa8}
+.pc.b i{background:radial-gradient(circle at 38% 32%,#5a524a,var(--bp) 55%,#141210);box-shadow:0 2px 0 #000,0 3px 5px #0006,inset 0 0 0 4px #4a433c}
+.pc.k i::after{content:"";position:absolute;inset:27%;border-radius:50%;border:3px solid #c79a2b;box-shadow:inset 0 0 0 2px #0000}
+.pc.sel i{outline:3px solid #f2c440;outline-offset:1px}
+.side{width:340px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);margin:0 0 8px;font-weight:600}
+#msg{font-weight:600;font-size:15px;min-height:1.5em}#msg.over{color:var(--acc)}
+#sub{color:var(--mute);font-size:12.5px;margin-top:2px}
+#chooser{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select,input{font:inherit;color:inherit}
+button{background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:#bdb7a7;background:#faf8f2}button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}button.primary:hover:not(:disabled){background:#28603f}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row+.row{margin-top:8px}
+.field{margin-top:10px}.field:first-of-type{margin-top:0}
+.field label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-bottom:3px}
+.field label b{color:var(--ink);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc)}
+select,input[type=text]{background:#fff;border:1px solid var(--line);border-radius:6px;padding:5px 8px;width:100%}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;flex:1;padding:5px 8px}.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--acc2);color:var(--acc);font-weight:600}
+.hint{font-size:12px;color:var(--mute);margin-top:4px}
+#preds .pr{display:grid;grid-template-columns:62px 1fr 44px;gap:8px;align-items:center;padding:2px 0;cursor:default}
+#preds .pr .lab{font-variant-numeric:tabular-nums;font-weight:600}
+#preds .pr .b{height:8px;background:#ece7da;border-radius:4px;overflow:hidden}
+#preds .pr .b span{display:block;height:100%;background:var(--acc);border-radius:4px}
+#preds .pr .v{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;font-size:12.5px}
+#preds .pr.played .lab{color:#a0711b}#preds .pr.played .b span{background:#d9a23a}
+#wdl{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:4px 0 2px}
+#wdl span:nth-child(1){background:#f6f2e7;border:1px solid #d8d0bd}#wdl span:nth-child(2){background:#a9ad9f}#wdl span:nth-child(3){background:#2a2622}
+.wdlt{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+#predhide{color:var(--mute);font-size:13px}
+#moves{max-height:220px;overflow:auto;display:grid;grid-template-columns:34px 1fr 1fr;font-variant-numeric:tabular-nums}
+#moves .n{color:var(--mute);padding:2px 0}
+#moves .m{padding:2px 6px;border-radius:4px;cursor:pointer}#moves .m:hover{background:#f1ede3}
+#moves .m.cur{background:var(--acc2);color:var(--acc);font-weight:600}
+.nav{display:flex;gap:6px;margin-top:8px}.nav button{flex:1;padding:4px}
+#review{font-size:12.5px;color:#a0711b;margin-top:6px;min-height:1em}
+.ck{font-size:12px;color:var(--mute);margin-top:4px}
+#preds .pr .loss{color:#b3261e;font-size:11.5px;font-weight:600;margin-left:4px}
+#preds .pr .netp{color:var(--mute);font-size:11px;margin-left:3px}
+#tinfo{font-size:12px;color:var(--mute);margin-top:6px;min-height:1em}
+#tinfo b{color:#b3261e;font-weight:600}
+.bar-load{height:4px;background:#ece7da;border-radius:2px;margin-top:6px;overflow:hidden}.bar-load span{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+label.cb{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:8px;cursor:pointer}
+</style></head><body>
+<header><h1>MaiaDraughts sparring</h1><span class="sub">International draughts 10×10 · a net that plays like a human of the rating you pick</span><span class="sub" style="margin-left:auto" id="runs">runs in your browser</span></header>
+<main>
+<div class="left">
+  <div class="bar" id="bar-top"><span class="dot"></span><span class="name"></span><span class="meta"></span></div>
+  <div id="board"></div>
+  <div class="bar" id="bar-bot"><span class="dot"></span><span class="name"></span><span class="meta"></span></div>
+</div>
+<div class="side">
+  <div class="card"><div id="msg">Loading Maia…</div><div id="sub"></div><div id="chooser" hidden></div></div>
+
+  <div class="card"><h2>Game</h2>
+    <div class="row"><select id="colour" style="width:auto"><option value="w">I play white</option><option value="b">I play black</option><option value="r">Random colour</option></select>
+      <button class="primary" id="b-new">New game</button></div>
+    <div class="row"><button id="b-undo">Take back</button><button id="b-flip">Flip board</button><button id="b-resign">Resign</button></div>
+    <label class="cb"><input type="checkbox" id="numbers"> Square numbers</label>
+  </div>
+
+  <div class="card"><h2 id="pred-h">What Maia expects</h2>
+    <div id="predhide">Hidden during your move. <button id="b-peek">Show</button></div>
+    <div id="predbox" hidden><div id="preds"></div><div id="tinfo"></div>
+      <div class="field"><div class="wdlt"><span>Outcome guess for the side to move</span></div><div id="wdl"><span></span><span></span><span></span></div>
+      <div class="wdlt"><span id="wdl-t"></span></div></div></div>
+    <label class="cb"><input type="checkbox" id="always"> Always show, also on my move</label>
+  </div>
+
+  <div class="card"><h2>Moves</h2><div id="moves"></div>
+    <div id="review"></div>
+    <div class="nav"><button id="n-first">⏮</button><button id="n-prev">◀</button><button id="n-next">▶</button><button id="n-last">⏭</button></div>
+  </div>
+
+  <div class="card"><h2>Opponent</h2>
+    <div class="field"><label>Maia plays like <b id="r-v"></b></label><input type="range" id="r" min="1700" max="2500" step="100"></div>
+    <div class="field"><label>It thinks you are <b id="o-v"></b></label><input type="range" id="o" min="1600" max="2500" step="100"></div>
+    <div class="field"><label>Move choice</label>
+      <div class="seg" id="mode"><button data-v="best">Most likely move</button><button data-v="sample">Varied, like a human</button></div>
+      <div id="temp-f" class="field"><label>Variety <b id="t-v"></b></label><input type="range" id="t" min="0.3" max="1.5" step="0.1"></div>
+    </div>
+    <label class="cb"><input type="checkbox" id="tactics"> Tactical check (depth follows the rating)</label>
+    <div class="hint">A short search warns the net about moves that lose material. Stronger ratings search deeper and trust it more.</div>
+    <div class="field"><label>Net</label><div class="ck" id="ck-desc">loading…</div><div class="bar-load" id="ck-bar"><span></span></div>
+      <div class="row" style="margin-top:6px"><button id="b-load" title="Try a checkpoint exported with tools/export_onnx.py, without publishing it">Load .onnx file…</button><button id="b-pub" hidden>Back to the published net</button><input type="file" id="f-onnx" accept=".onnx" hidden></div></div>
+  </div>
+
+  <div class="card"><h2>Save the game</h2>
+    <div class="field"><label>Your name in the PDN</label><input type="text" id="me"></div>
+    <div class="row" style="margin-top:8px"><button id="b-pdn">Download PDN</button><button id="b-copy">Copy PDN</button></div>
+  </div>
+</div>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const BIN = r => r < 1800 ? 'under 1800' : r >= 2400 ? '2400+' : `${r}s`;
+const store = (k, v) => v === undefined ? JSON.parse(localStorage.getItem('maia-spar-' + k) || 'null') : localStorage.setItem('maia-spar-' + k, JSON.stringify(v));
+
+// ---------- settings ----------
+const S = Object.assign({rating: 1900, opp: 1900, mode: 'sample', temp: 0.8, tactics: true, always: false, numbers: false, colour: 'w', me: ''}, store('settings') || {});
+const save = () => store('settings', S);
+
+// ---------- game ----------
+// g.moves: [[path], [captured]] ; g.view: ply shown (null = live)
+let g = store('game') || null;
+let view = null, sel = null, busy = false, token = 0, cur = null, peek = false, flipped = false;
+const cache = new Map();
+const saveGame = () => store('game', g);
+
+const rc = n => { const r = Math.floor((n - 1) / 5), c = (n - 1) % 5; return [r, r % 2 === 0 ? 2 * c + 1 : 2 * c]; };
+const userColour = () => g ? g.user : 'w';
+
+// ---------- engine (web worker: net + rules + tactical search) ----------
+const worker = new Worker('worker.js');
+const pending = new Map(); let reqId = 0, netName = 'published', meta = null;
+worker.onmessage = ({data: m}) => {
+  if (m.type === 'progress') { const t = m.total || (meta && meta.bytes) || 0; if (t) $('ck-bar').firstChild.style.width = (100 * m.got / t).toFixed(0) + '%'; return; }
+  const p = pending.get(m.id); if (!p) return; pending.delete(m.id);
+  m.type === 'error' ? p.reject(new Error(m.error)) : p.resolve(m);
+};
+worker.onerror = e => setMsg('The engine could not start: ' + (e.message || 'unknown error'), 'Try reloading the page, or another browser.');
+const ask = (msg, transfer) => new Promise((resolve, reject) => { const id = ++reqId; pending.set(id, {resolve, reject}); worker.postMessage({...msg, id}, transfer || []); });
+
+async function loadNet(src, label) {
+  $('ck-bar').hidden = false; $('ck-bar').firstChild.style.width = '0'; $('ck-desc').textContent = 'loading ' + label + '…';
+  const r = await ask({type: 'load', src}, src.bytes ? [src.bytes] : []);
+  $('ck-bar').hidden = true; cache.clear(); return r;
+}
+async function loadPublished() {
+  try { meta = await (await fetch('model.json', {cache: 'no-cache'})).json(); } catch (e) { meta = null; }
+  const v = meta ? '?v=' + encodeURIComponent(meta.exported || '') : '';
+  await loadNet({url: 'model.onnx' + v, hist: meta ? meta.hist : undefined}, `the net${meta ? ` (${(meta.bytes / 1e6).toFixed(0)} MB)` : ''}`);
+  netName = 'published'; $('b-pub').hidden = true;
+  $('ck-desc').textContent = meta ? `${meta.blocks} blocks × ${meta.channels} ch` + (meta.step ? `, step ${meta.step}` : '') + ` · ${meta.source}, saved ${meta.saved}` : 'model.onnx';
+}
+
+async function fetchState(moves, withPred = true) {
+  const white = moves.length % 2 === 0, engTurn = g && (white ? 'w' : 'b') !== g.user;
+  const rating = engTurn ? S.rating : S.opp, opp = engTurn ? S.opp : S.rating;
+  // the tactical check only runs for Maia's own move in the live game; browsing back stays search-free
+  const tactics = !!(S.tactics && engTurn && view === null && withPred);
+  const key = JSON.stringify([moves, rating, opp, netName, withPred, tactics]);
+  if (cache.has(key)) return cache.get(key);
+  // looking back at a position where Maia moved: reuse its tactical check if it is still cached
+  const live = JSON.stringify([moves, rating, opp, netName, withPred, true]);
+  if (!tactics && S.tactics && engTurn && cache.has(live)) return cache.get(live);
+  const j = (await ask({type: 'state', req: {moves, rating, opp, predict: withPred, tactics}})).state;
+  if (cache.size > 400) cache.clear();
+  cache.set(key, j); return j;
+}
+
+function newGame() {
+  token++; busy = false; sel = null; view = null; peek = false;
+  let c = S.colour; if (c === 'r') c = Math.random() < .5 ? 'w' : 'b';
+  g = {user: c, moves: [], labels: [], over: null, started: new Date().toISOString(), rating: S.rating};
+  flipped = c === 'b'; saveGame(); refresh();
+}
+
+async function refresh() {
+  const my = ++token;
+  const moves = view === null ? g.moves : g.moves.slice(0, view);
+  // Maia's turn in the live game: show the new position at once, then wait for the net and the search
+  const engTurn = view === null && !g.over && ((moves.length % 2 === 0) ? 'w' : 'b') !== g.user;
+  if (engTurn) {
+    try { const q = await fetchState(moves, false); if (my !== token) return; cur = q; busy = true; render(); } catch (e) {}
+  }
+  try { cur = await fetchState(moves); } catch (e) { busy = false; setMsg('Engine error: ' + e.message); return; }
+  if (my !== token) return;
+  if (view === null) {
+    g.labels = cur.labels;
+    if (cur.over && !g.over) g.over = {result: cur.over.result, reason: cur.over.reason};
+    saveGame();
+  }
+  render();
+  if (view === null && !g.over && sideToMove() !== g.user) engineMove(my);
+}
+const sideToMove = () => cur.white ? 'w' : 'b';
+
+async function engineMove(my) {
+  busy = true; render();
+  if (!cur.pred) { busy = false; return; }
+  const t0 = performance.now();
+  let k;
+  const P = cur.pred;
+  if (cur.legal.length === 1) k = 0;
+  else if (S.mode === 'best') k = P[0].i;
+  else {
+    const w = P.map(x => Math.pow(x.p, 1 / S.temp)), z = w.reduce((a, b) => a + b, 0);
+    let u = Math.random() * z; k = P[P.length - 1].i;
+    for (let j = 0; j < P.length; j++) { u -= w[j]; if (u <= 0) { k = P[j].i; break; } }
+  }
+  const wait = 380 - (performance.now() - t0); if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  if (my !== token) return;
+  busy = false; play(cur.legal[k]);
+}
+
+function play(m) {
+  sel = null; $('chooser').hidden = true; peek = false;
+  g.moves.push([m.path, m.cap]); saveGame(); refresh();
+}
+
+// ---------- board ----------
+const board = $('board');
+function xy(n) { const [r, c] = rc(n); return flipped ? [9 - c, 9 - r] : [c, r]; }
+function render() {
+  if (!cur) return;
+  const shownPly = view === null ? g.moves.length : view;
+  const last = shownPly ? g.moves[shownPly - 1] : null;
+  const live = view === null && !g.over && !busy && sideToMove() === g.user;
+  const dests = new Map();
+  if (live && sel) for (const m of cur.legal) if (m.path[0] === sel) dests.set(m.path[m.path.length - 1], m.cap.length > 0);
+  const movable = new Set(live ? cur.legal.map(m => m.path[0]) : []);
+  let h = '';
+  for (let n = 1; n <= 50; n++) {
+    const [x, y] = xy(n), cl = ['sq'];
+    if (last && (last[0][0] === n || last[0][last[0].length - 1] === n)) cl.push('last');
+    if (last && last[1].includes(n)) cl.push('ghost');
+    if (dests.has(n)) cl.push('dest', dests.get(n) ? 'capt' : '');
+    h += `<div class="${cl.join(' ')}" data-n="${n}" style="left:${x * 10}%;top:${y * 10}%;cursor:${movable.has(n) || dests.has(n) ? 'pointer' : 'default'}"><span class="num">${n}</span></div>`;
+  }
+  for (let n = 1; n <= 50; n++) {
+    const ch = cur.board[n - 1]; if (ch === 'e') continue;
+    const [x, y] = xy(n);
+    h += `<div class="pc ${ch.toLowerCase()}${ch === 'W' || ch === 'B' ? ' k' : ''}${n === sel ? ' sel' : ''}" style="left:${x * 10}%;top:${y * 10}%"><i></i></div>`;
+  }
+  board.innerHTML = h;
+  document.body.classList.toggle('nonum', !S.numbers);
+
+  // player bars
+  const you = $('me').value.trim() || 'You', maia = `Maia ~${BIN(g.rating)}`;
+  const top = flipped ? 'w' : 'b', bot = flipped ? 'b' : 'w';
+  const cnt = c => [...cur.board].filter(x => x.toLowerCase() === c).length;
+  for (const [id, col] of [['bar-top', top], ['bar-bot', bot]]) {
+    const el = $(id);
+    el.querySelector('.dot').style.background = col === 'w' ? 'var(--wp)' : 'var(--bp)';
+    el.querySelector('.name').textContent = col === g.user ? you : maia;
+    el.querySelector('.meta').textContent = `${cnt(col)} pieces`;
+    el.classList.toggle('tomove', !g.over && view === null && sideToMove() === col);
+  }
+
+  // status
+  const m = $('msg'); m.classList.toggle('over', !!g.over);
+  if (view !== null) setMsg(`Looking at move ${Math.ceil(view / 2) || 0}${view % 2 ? '' : view ? ' (after black)' : ' (start)'}`, 'Press ⏭ or the arrow keys to go back to the game.');
+  else if (g.over) setMsg(g.over.reason + '  ' + g.over.result, resultLine());
+  else if (busy || sideToMove() !== g.user) setMsg('Maia is choosing…', '');
+  else setMsg(cur.legal.some(x => x.cap.length) ? 'Your move. You must capture.' : 'Your move.', `You play ${g.user === 'w' ? 'white' : 'black'}.`);
+
+  renderPreds(); renderMoves();
+  $('b-undo').disabled = busy || !g.moves.length; $('b-resign').disabled = !!g.over;
+}
+function resultLine() {
+  const r = g.over.result; if (r === '1-1') return 'The game is drawn.';
+  const won = (r === '2-0') === (g.user === 'w'); return won ? 'You won.' : 'Maia won.';
+}
+function setMsg(t, s) { $('msg').textContent = t; if (s !== undefined) $('sub').textContent = s; }
+
+function renderPreds() {
+  const live = view === null && !g.over;
+  const userTurn = sideToMove() === g.user;
+  const hide = live && userTurn && !S.always && !peek;
+  $('predhide').hidden = !hide; $('predbox').hidden = hide || !cur.pred;
+  const who = userTurn ? `a ${BIN(S.opp)} player (you)` : `Maia at ${BIN(S.rating)}`;
+  $('pred-h').textContent = cur.pred ? `What ${who} would play` : 'What Maia expects';
+  if (hide || !cur.pred) { $('review').textContent = ''; return; }
+  // the move actually played from this position, when looking back
+  const shown = view === null ? g.moves.length : view, next = g.moves[shown];
+  const playedIdx = next ? cur.legal.findIndex(m => m.path[0] === next[0][0] && m.path[m.path.length - 1] === next[0][next[0].length - 1] && m.cap.join() === next[1].join()) : -1;
+  let h = '';
+  const T = cur.search;
+  cur.pred.slice(0, 8).forEach(x => {
+    const loss = T && T.loss[x.i] < 0 ? `<span class="loss" title="the search says this loses material (in men)">${T.loss[x.i].toFixed(1).replace('-', '−')}</span>` : '';
+    const netp = T && Math.abs(x.net - x.p) >= 0.005 ? `<span class="netp" title="the net alone">net ${(100 * x.net).toFixed(0)}%</span>` : '';
+    h += `<div class="pr${x.i === playedIdx ? ' played' : ''}"><span class="lab">${cur.legal[x.i].label}${loss}</span><span class="b"><span style="width:${(100 * x.p).toFixed(1)}%"></span></span><span class="v">${(100 * x.p).toFixed(1)}%</span></div>${netp ? `<div class="pr" style="margin-top:-3px"><span></span><span>${netp}</span><span></span></div>` : ''}`;
+  });
+  $('preds').innerHTML = h;
+  if (T) {
+    const top = cur.pred[0].i, over = T.netTop !== top ? ` The net alone would play <b>${cur.legal[T.netTop].label}</b>${T.loss[T.netTop] < 0 ? ` (${T.loss[T.netTop].toFixed(1).replace('-', '−')})` : ''}.` : '';
+    $('tinfo').innerHTML = `Tactical check: depth ${T.depth}, ${T.nodes.toLocaleString()} positions, ${(T.ms / 1000).toFixed(2)} s.${over}`;
+  } else $('tinfo').textContent = '';
+  const [l, d, w] = cur.wdl, sp = $('wdl').children;
+  // bar shown as white | draw | black
+  const wh = cur.white ? w : l, bl = cur.white ? l : w;
+  sp[0].style.width = (100 * wh) + '%'; sp[1].style.width = (100 * d) + '%'; sp[2].style.width = (100 * bl) + '%';
+  $('wdl-t').textContent = `White ${(100 * wh).toFixed(0)}% · draw ${(100 * d).toFixed(0)}% · black ${(100 * bl).toFixed(0)}%`;
+  if (playedIdx >= 0) {
+    const p = cur.pred.find(x => x.i === playedIdx).p, rank = cur.pred.findIndex(x => x.i === playedIdx) + 1;
+    $('review').textContent = `Played: ${cur.legal[playedIdx].label}, choice #${rank} with ${(100 * p).toFixed(1)}%.`;
+  } else $('review').textContent = '';
+}
+
+function renderMoves() {
+  const L = g.labels || [], shown = view === null ? L.length : view;
+  let h = '';
+  for (let i = 0; i < L.length; i += 2) {
+    h += `<span class="n">${i / 2 + 1}.</span>`;
+    for (const j of [i, i + 1]) h += j < L.length ? `<span class="m${j + 1 === shown ? ' cur' : ''}" data-p="${j + 1}">${L[j]}</span>` : '<span></span>';
+  }
+  if (g.over) h += `<span></span><span class="m" style="cursor:default;color:var(--acc)">${g.over.result}</span><span></span>`;
+  const el = $('moves'), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+  el.innerHTML = h;
+  if (view === null && atEnd) el.scrollTop = 1e6;
+}
+
+board.addEventListener('click', e => {
+  if (!cur || view !== null || g.over || busy || sideToMove() !== g.user) return;
+  const sq = e.target.closest('.sq'); if (!sq) return;
+  const n = +sq.dataset.n;
+  const mine = cur.legal.filter(m => m.path[0] === n);
+  if (mine.length) { sel = sel === n ? null : n; $('chooser').hidden = true; render(); return; }
+  if (!sel) return;
+  const opts = cur.legal.filter(m => m.path[0] === sel && m.path[m.path.length - 1] === n);
+  if (!opts.length) { sel = null; $('chooser').hidden = true; render(); return; }
+  if (opts.length === 1) return play(opts[0]);
+  const ch = $('chooser'); ch.hidden = false;
+  ch.innerHTML = '<span>Which route?</span>' + opts.map((m, i) => `<button data-i="${i}" title="captures ${m.cap.join(', ')}">${m.path.join('x')}</button>`).join('');
+  ch.onclick = ev => { const b = ev.target.closest('button'); if (b) play(opts[+b.dataset.i]); };
+});
+
+// ---------- navigation ----------
+function goto(p) {
+  if (!g) return;
+  p = Math.max(0, Math.min(g.moves.length, p));
+  view = p === g.moves.length ? null : p; sel = null; $('chooser').hidden = true;
+  if (busy) { token++; busy = false; }
+  refresh();
+}
+const shownPly = () => view === null ? g.moves.length : view;
+$('moves').onclick = e => { const m = e.target.closest('[data-p]'); if (m) goto(+m.dataset.p); };
+$('n-first').onclick = () => goto(0); $('n-prev').onclick = () => goto(shownPly() - 1);
+$('n-next').onclick = () => goto(shownPly() + 1); $('n-last').onclick = () => goto(g.moves.length);
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
+  if (e.key === 'ArrowLeft') goto(shownPly() - 1); else if (e.key === 'ArrowRight') goto(shownPly() + 1);
+  else if (e.key === 'Home') goto(0); else if (e.key === 'End') goto(g.moves.length); else if (e.key === 'f') { flipped = !flipped; render(); }
+});
+
+// ---------- buttons ----------
+$('b-new').onclick = newGame;
+$('b-flip').onclick = () => { flipped = !flipped; render(); };
+$('b-resign').onclick = () => { if (!g.over) { token++; busy = false; view = null; g.over = {result: g.user === 'w' ? '0-2' : '2-0', reason: 'You resigned.'}; saveGame(); refresh(); } };
+$('b-undo').onclick = () => {                 // take back your last move and Maia's reply
+  if (!g.moves.length) return;
+  token++; busy = false; view = null;
+  while (g.moves.length) { const i = g.moves.length - 1; g.moves.pop(); if ((i % 2 === 0) === (g.user === 'w')) break; }
+  g.over = null; saveGame(); refresh();
+};
+$('b-peek').onclick = () => { peek = true; render(); };
+
+// ---------- settings UI ----------
+function bindRange(id, key, fmt, onSet) {
+  const el = $(id); el.value = S[key]; $(id + '-v').textContent = fmt(S[key]);
+  el.oninput = () => { S[key] = +el.value; $(id + '-v').textContent = fmt(S[key]); save(); if (onSet) onSet(); };
+  el.onchange = () => { if (onSet) onSet(true); };
+}
+bindRange('r', 'rating', BIN, done => { if (done && g) { g.rating = S.rating; saveGame(); refresh(); } });
+bindRange('o', 'opp', BIN, done => { if (done) refresh(); });
+bindRange('t', 'temp', v => v <= .5 ? `${v} (careful)` : v >= 1.2 ? `${v} (wild)` : `${v}`);
+function setMode(v) { S.mode = v; save(); for (const b of $('mode').children) b.classList.toggle('on', b.dataset.v === v); $('temp-f').hidden = v !== 'sample'; }
+$('mode').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
+setMode(S.mode);
+$('colour').value = S.colour; $('colour').onchange = () => { S.colour = $('colour').value; save(); };
+$('numbers').checked = S.numbers; $('numbers').onchange = () => { S.numbers = $('numbers').checked; save(); render(); };
+$('always').checked = S.always; $('always').onchange = () => { S.always = $('always').checked; save(); render(); };
+$('me').value = S.me; $('me').oninput = () => { S.me = $('me').value; save(); render(); };
+$('tactics').checked = S.tactics; $('tactics').onchange = () => { S.tactics = $('tactics').checked; save(); render(); };
+$('b-load').onclick = () => $('f-onnx').click();
+$('f-onnx').onchange = async () => {
+  const f = $('f-onnx').files[0]; if (!f) return; $('f-onnx').value = '';
+  token++; busy = false;
+  try {
+    await loadNet({bytes: await f.arrayBuffer()}, f.name);
+    netName = 'file:' + f.name + ':' + f.lastModified; $('b-pub').hidden = false;
+    $('ck-desc').textContent = `${f.name} from this computer (${(f.size / 1e6).toFixed(1)} MB), until the page is reloaded`;
+  } catch (e) { $('ck-desc').textContent = `Could not load ${f.name}: ${e.message}`; await loadPublished().catch(() => {}); }
+  refresh();
+};
+$('b-pub').onclick = async () => { token++; busy = false; try { await loadPublished(); } catch (e) { $('ck-desc').textContent = e.message; } refresh(); };
+
+// ---------- PDN ----------
+function pdn() {
+  const d = new Date(g.started), p2 = n => String(n).padStart(2, '0');
+  const me = $('me').value.trim() || 'Me', bot = `MaiaDraughts ~${BIN(g.rating)}`, res = g.over ? g.over.result : '*';
+  const H = {Event: 'Sparring vs MaiaDraughts', Site: location.host || 'local', Date: `${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}`, Round: '-',
+    White: g.user === 'w' ? me : bot, Black: g.user === 'b' ? me : bot, Result: res, GameType: '20'};
+  let s = Object.entries(H).map(([k, v]) => `[${k} "${v}"]`).join('\n') + '\n\n', line = '';
+  const L = g.labels || [];
+  for (let i = 0; i < L.length; i += 2) line += `${i / 2 + 1}. ${L[i]}${L[i + 1] ? ' ' + L[i + 1] : ''} `;
+  return s + (line + res).replace(/(.{1,78})(\s|$)/g, '$1\n');
+}
+$('b-pdn').onclick = () => {
+  const a = document.createElement('a'), d = new Date(), p2 = n => String(n).padStart(2, '0');
+  a.href = URL.createObjectURL(new Blob([pdn()], {type: 'text/plain'}));
+  a.download = `maia_sparring_${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}.pdn`; a.click();
+};
+$('b-copy').onclick = async () => { try { await navigator.clipboard.writeText(pdn()); setMsg('PDN copied to the clipboard.'); } catch (e) { setMsg('Copy failed. Use Download PDN.'); } };
+
+// ---------- start ----------
+(async () => {
+  if (g) { flipped = g.user === 'b'; g.over = g.over || null; }
+  try { await loadPublished(); }
+  catch (e) { setMsg('Could not load the net: ' + e.message, 'Check your connection and reload the page.'); return; }
+  if (!g) newGame(); else refresh();
+})();
+})();
+</script>
+</body></html>
